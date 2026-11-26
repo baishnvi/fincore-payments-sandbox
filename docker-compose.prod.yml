@@ -1,0 +1,120 @@
+# Production overlay. Use together with the base file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Requires Compose >= 2.24 for the `!override` tag that removes the host DB and
+# Redis port publications. All secret values come from the deployment
+# environment / secret manager; this file contains placeholders only.
+#
+# TLS: terminate HTTPS at a reverse proxy (Caddy, Traefik or nginx) in front of
+# the web service on 3100 and the API on 4100. Do not publish 4100/8100 directly
+# to the internet. No certificates or proxy config are stored in this repo.
+
+services:
+  postgres:
+    restart: unless-stopped
+    ports: !override []
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2g
+        reservations:
+          cpus: '0.5'
+          memory: 512m
+
+  redis:
+    restart: unless-stopped
+    ports: !override []
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--requirepass',
+        '${REDIS_PASSWORD:?Set REDIS_PASSWORD from the secret manager}',
+      ]
+    environment:
+      # redis-cli reads this automatically, so the healthcheck keeps working
+      # without putting the password in its command line.
+      REDISCLI_AUTH: '${REDIS_PASSWORD:?Set REDIS_PASSWORD from the secret manager}'
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512m
+
+  api:
+    restart: unless-stopped
+    command: ['node', '--import', 'tsx', 'src/server.ts']
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: '${JWT_SECRET:?Provide JWT_SECRET from the secret manager}'
+      MFA_SECRET: '${MFA_SECRET:?Provide MFA_SECRET from the secret manager}'
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512m
+
+  analytics:
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512m
+
+  worker:
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512m
+
+  web:
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512m

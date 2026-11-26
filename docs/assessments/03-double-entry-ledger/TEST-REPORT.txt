@@ -1,0 +1,37 @@
+Assessment 03 - ledger and money validation evidence
+====================================================
+Real output from the final `make check` run (2026-11-25). Only the relevant lines are copied here;
+the complete gate is in `docs/assessments/12-ledger-and-payment-testing/TEST-REPORT.txt`.
+
+Exact money (TypeScript, BigInt):
+
+packages/shared test$ vitest run
+✓ src/money.test.ts (13 tests)
+Test Files  1 passed (1)
+     Tests  13 passed (13)
+
+Ledger invariants, immutability, precision and state machine (PostgreSQL):
+
+services/api test$ vitest run
+✓ src/modules/ledger/ledger.schema.test.ts (22 tests)
+Test Files  11 passed (11)
+     Tests  114 passed (114)
+
+Read-only check on the seeded demo database after `make demo`:
+
+$ set -a; . ./.env; set +a; psql "$DATABASE_URL" -X -At -c 'select count(*) from ledger_invariant_violations'
+0
+
+Migration integrity after `make demo`:
+
+$ set -a; . ./.env; set +a; bash scripts/check-migrations.sh
+OK: 0001_core_schema
+OK: 0002_ledger_guards
+OK: 0003_identity
+OK: 0004_api_domain
+OK: 0005_transfer_engine
+OK: 0006_risk
+Checked 6 applied migration(s) against 6 migration file(s).
+PASS: applied migrations match their files.
+
+Applied migrations 0001-0003 have never been edited; the later rules arrive as 0004-0006.

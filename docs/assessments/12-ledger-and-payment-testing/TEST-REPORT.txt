@@ -1,0 +1,92 @@
+Assessment 12 - complete validation evidence
+============================================
+Real output of the final gate, run after `pnpm format` on 2026-11-25.
+Exit status: 0. No tests were skipped and no failure was suppressed.
+
+$ make check
+
+pnpm lint
+$ eslint .
+pnpm typecheck
+$ pnpm -r typecheck
+Scope: 4 of 5 workspace projects
+packages/shared typecheck$ tsc --noEmit
+services/worker typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+services/worker typecheck: Done
+apps/web typecheck$ tsc --noEmit
+services/api typecheck$ tsc --noEmit
+apps/web typecheck: Done
+services/api typecheck: Done
+pnpm test
+$ pnpm -r test
+Scope: 4 of 5 workspace projects
+packages/shared test$ vitest run
+services/worker test$ vitest run
+packages/shared test:  RUN  v3.2.7 /Users/pankaj/baishnviProject/packages/shared
+services/worker test:  RUN  v3.2.7 /Users/pankaj/baishnviProject/services/worker
+packages/shared test:  ✓ src/money.test.ts (13 tests) 24ms
+packages/shared test:  Test Files  1 passed (1)
+packages/shared test:       Tests  13 passed (13)
+packages/shared test:    Start at  22:31:31
+packages/shared test:    Duration  355ms (transform 40ms, setup 0ms, collect 39ms, tests 24ms, environment 0ms, prepare 61ms)
+packages/shared test: Done
+services/worker test:  ✓ test/worker.test.ts (6 tests) 282ms
+services/worker test:  Test Files  1 passed (1)
+services/worker test:       Tests  6 passed (6)
+services/worker test:    Start at  22:31:31
+services/worker test:    Duration  958ms (transform 87ms, setup 0ms, collect 91ms, tests 282ms, environment 0ms, prepare 86ms)
+services/worker test: Done
+apps/web test$ vitest run
+services/api test$ vitest run
+services/api test:  RUN  v3.2.7 /Users/pankaj/baishnviProject/services/api
+apps/web test:  RUN  v3.2.7 /Users/pankaj/baishnviProject/apps/web
+apps/web test:  ✓ lib/money-input.test.ts (7 tests) 4ms
+apps/web test:  ✓ lib/api-client.test.ts (3 tests) 12ms
+apps/web test:  ✓ components/AccountList.test.tsx (2 tests) 48ms
+apps/web test:  ✓ components/ErrorSummary.test.tsx (2 tests) 90ms
+apps/web test:  ✓ components/MoneyInput.test.tsx (5 tests) 84ms
+apps/web test:  ✓ components/TransferForm.test.tsx (3 tests) 208ms
+apps/web test:  Test Files  6 passed (6)
+apps/web test:       Tests  22 passed (22)
+apps/web test:    Start at  22:31:32
+apps/web test:    Duration  1.80s (transform 282ms, setup 1.70s, collect 592ms, tests 446ms, environment 4.00s, prepare 615ms)
+apps/web test: Done
+services/api test:  ✓ src/modules/identity/identity.test.ts (22 tests) 3302ms
+services/api test:    ✓ identity · authentication > locks an account after five failed passwords  334ms
+services/api test:  ✓ test/transfers.test.ts (12 tests) 2314ms
+services/api test:  ✓ test/integrations.test.ts (11 tests) 2331ms
+services/api test:    ✓ integrations · provider payments > initiates a payment for a posted transaction and lists it  337ms
+services/api test:    ✓ integrations · provider payments > rejects customers, unknown transactions and non-posted transactions  353ms
+services/api test:  ✓ test/disputes.test.ts (10 tests) 2372ms
+services/api test:  ✓ test/transactions.test.ts (7 tests) 1854ms
+services/api test:    ✓ transactions · list and detail > shows a customer only their own transactions  334ms
+services/api test:    ✓ transactions · list and detail > lets staff list all transactions and filter by customer  346ms
+services/api test:  ✓ test/accounts.test.ts (7 tests) 1636ms
+services/api test:    ✓ accounts · listing > shows a customer only their own wallets, even when another customer is requested  353ms
+services/api test:    ✓ accounts · listing > lets staff list all wallets and filter by customerId  343ms
+services/api test:  ✓ src/modules/ledger/ledger.schema.test.ts (22 tests) 1381ms
+services/api test:  ✓ test/beneficiaries.test.ts (7 tests) 1282ms
+services/api test:  ✓ test/users.test.ts (5 tests) 1171ms
+services/api test:    ✓ users · administration > denies non-admins and returns 404 for unknown users  344ms
+services/api test:  ✓ test/risk.test.ts (5 tests) 921ms
+services/api test:  ✓ src/modules/identity/password.test.ts (6 tests) 117ms
+services/api test:  Test Files  11 passed (11)
+services/api test:       Tests  114 passed (114)
+services/api test:    Start at  22:31:32
+services/api test:    Duration  23.80s (transform 546ms, setup 0ms, collect 2.74s, tests 18.68s, environment 1ms, prepare 531ms)
+services/api test: Done
+/Library/Developer/CommandLineTools/usr/bin/make test-python
+cd services/analytics && .venv/bin/python -m pytest
+........................................................................ [ 59%]
+.................................................                        [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/starlette/testclient.py:37
+  /Users/pankaj/baishnviProject/services/analytics/.venv/lib/python3.13/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+121 passed, 1 warning in 0.22s
+
+Totals: 13 + 6 + 22 + 114 + 121 = 276 passing tests. The single warning is a Starlette
+TestClient deprecation notice from its dependency, not a failure or a skipped test.

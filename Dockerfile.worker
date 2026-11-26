@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+#
+# FinCore queue worker image.
+#
+# services/worker builds to dist/index.js with `pnpm --filter @fincore/worker build`.
+# The worker connects to DATABASE_URL and, when REDIS_URL is set, uses Redis only
+# for leader election; correctness comes from PostgreSQL FOR UPDATE SKIP LOCKED.
+#
+# build: docker build -f Dockerfile.worker -t fincore-worker:local .
+
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+COPY . .
+RUN pnpm install --frozen-lockfile
+
+FROM node:22-alpine AS build
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+COPY --from=deps /app /app
+RUN pnpm --filter @fincore/worker build
+
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+RUN addgroup -S fincore && adduser -S -G fincore fincore
+COPY --from=deps --chown=fincore:fincore /app/node_modules ./node_modules
+COPY --from=build --chown=fincore:fincore /app/packages/shared ./packages/shared
+COPY --from=build --chown=fincore:fincore /app/services/worker ./services/worker
+USER fincore
+WORKDIR /app/services/worker
+CMD ["node", "dist/index.js"]

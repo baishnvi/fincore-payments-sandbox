@@ -1,0 +1,20 @@
+# Placeholder team names: rename to real GitHub teams/users when a remote is
+# connected. Governance policy is documented in docs/governance/change-process.md.
+*                       @fincore/maintainers
+
+/db/                    @fincore/ledger
+/services/api/          @fincore/api
+/services/analytics/    @fincore/analytics
+/services/worker/       @fincore/platform
+/apps/web/              @fincore/web
+/packages/shared/       @fincore/api
+
+/.github/               @fincore/platform
+/Dockerfile.*           @fincore/platform
+/docker-compose*.yml    @fincore/platform
+/scripts/               @fincore/platform
+/deploy/                @fincore/platform
+
+/docs/governance/       @fincore/maintainers
+/docs/runbooks/         @fincore/platform
+/docs/assessments/      @fincore/maintainers

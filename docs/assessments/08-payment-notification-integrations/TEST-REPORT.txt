@@ -1,0 +1,28 @@
+Assessment 08 - integration validation evidence
+===============================================
+Real output from the final `make check` and worker suite (2026-11-25).
+
+API integration tests (provider payments, HMAC webhooks, settlement and reconciliation):
+
+services/api test$ vitest run
+✓ test/integrations.test.ts (11 tests)
+  ✓ integrations · signed webhooks > accepts a correct HMAC over the exact raw body and updates the payment  441ms
+
+Covered: finance-admin-only payment initiation, replayed event ids, correct and invalid signatures
+over the exact raw body, payment status transitions, notification listing, settlement creation and
+period reconciliation against a seeded transaction reference. A replay returns `duplicate: true`
+while keeping one webhook row.
+
+Notification worker tests (local delivery adapter, retry ceiling):
+
+$ pnpm --filter @fincore/worker test
+
+ RUN  v3.2.7 /Users/pankaj/baishnviProject/services/worker
+
+ ✓ test/worker.test.ts (6 tests) 300ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+
+No provider credentials, email provider, SMS provider or network call is used anywhere in these
+tests. All provider and notification records are synthetic rows in PostgreSQL.

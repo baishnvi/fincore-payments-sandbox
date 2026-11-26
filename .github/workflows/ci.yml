@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+# These are CI-only placeholders, not production credentials. Real secrets are
+# injected from the GitHub environment when a deployment needs them.
+env:
+  DATABASE_URL: postgres://fincore:ci_placeholder@127.0.0.1:5432/fincore_dev
+  TEST_DATABASE_URL: postgres://fincore:ci_placeholder@127.0.0.1:5432/fincore_test
+  JWT_SECRET: ci_only_jwt_secret_0123456789abcdef0123456789
+  MFA_SECRET: ci_only_mfa_secret_fedcba9876543210fedcba9876543210
+  LOG_LEVEL: warn
+
+jobs:
+  test:
+    name: lint, typecheck, migrate, test, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fincore_test
+          POSTGRES_USER: fincore
+          POSTGRES_PASSWORD: ci_placeholder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fincore -d fincore_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Create application database and apply migrations
+        run: |
+          PGPASSWORD=ci_placeholder createdb -h 127.0.0.1 -U fincore fincore_dev || true
+          pnpm db:migrate
+
+      - name: Verify migration checksums
+        run: bash scripts/check-migrations.sh
+
+      - name: Node tests
+        run: pnpm test
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python tests
+        run: |
+          python3 -m venv services/analytics/.venv
+          services/analytics/.venv/bin/pip install --disable-pip-version-check -q -e "services/analytics[dev]"
+          cd services/analytics && .venv/bin/python -m pytest
+
+      - name: Build checks
+        run: |
+          pnpm -r --if-present build
+          python3 -m compileall -q services/analytics/src
+          bash -n scripts/*.sh
+          docker compose -f docker-compose.yml config --quiet

@@ -1,0 +1,23 @@
+Assessment 04 - identity and authorization validation evidence
+=============================================================
+Real output from the final `make check` run (2026-11-25). Only the relevant lines are copied here;
+the complete gate is in `docs/assessments/12-ledger-and-payment-testing/TEST-REPORT.txt`.
+
+Identity HTTP flows (login, MFA, refresh reuse detection, lockout, step-up, RBAC):
+
+services/api test$ vitest run
+✓ src/modules/identity/identity.test.ts (22 tests)
+  ✓ identity · authentication > locks an account after five failed passwords  343ms
+
+Password hashing and rejection of weak passwords:
+
+✓ src/modules/identity/password.test.ts (6 tests)
+
+User administration (platform admin only, self-lock refused, audit row written):
+
+✓ test/users.test.ts (5 tests)
+  ✓ users · administration > denies non-admins and returns 404 for unknown users  373ms
+
+All 11 API test files passed: 114 tests total. TypeScript strict typecheck and ESLint both passed
+in the same gate. A live login to the local API returned an MFA challenge; verifying the printed
+simulated code returned a JWT, and `/auth/me` listed exactly the customer permissions.

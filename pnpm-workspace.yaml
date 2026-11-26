@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+  - 'services/*'
+  - 'apps/*'
+
+# Dependency install scripts are blocked by default. esbuild ships a platform
+# binary and is the only package allowed to run one.
+allowBuilds:
+  esbuild: true

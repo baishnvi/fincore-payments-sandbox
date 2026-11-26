@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+#
+# FinCore web image. Requires the web agent to add apps/web with package name
+# @fincore/web, a `build` script (next build) and a `start` script (next start).
+# The runtime deliberately uses `next start`, not `next dev`.
+#
+# build: docker build -f Dockerfile.web -t fincore-web:local .
+
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+COPY . .
+RUN pnpm install --frozen-lockfile
+
+FROM node:22-alpine AS build
+WORKDIR /app
+ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:4100
+ARG NEXT_PUBLIC_ANALYTICS_BASE_URL=http://127.0.0.1:8100
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL} \
+    NEXT_PUBLIC_ANALYTICS_BASE_URL=${NEXT_PUBLIC_ANALYTICS_BASE_URL}
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+COPY --from=deps /app /app
+RUN pnpm --filter @fincore/web build
+
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production \
+    PORT=3100
+WORKDIR /app
+RUN addgroup -S fincore && adduser -S -G fincore fincore
+COPY --from=deps --chown=fincore:fincore /app/node_modules ./node_modules
+COPY --from=build --chown=fincore:fincore /app/packages/shared ./packages/shared
+COPY --from=build --chown=fincore:fincore /app/apps/web/package.json ./apps/web/package.json
+COPY --from=build --chown=fincore:fincore /app/apps/web/node_modules ./apps/web/node_modules
+COPY --from=build --chown=fincore:fincore /app/apps/web/.next ./apps/web/.next
+USER fincore
+EXPOSE 3100
+WORKDIR /app/apps/web
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+CMD ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3100"]

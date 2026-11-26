@@ -1,0 +1,41 @@
+Assessment 10 - validation evidence
+====================================
+No git repository exists by request. The output below is real and is the central evidence for
+this assessment: no commit, branch, tag or PR history is claimed.
+
+$ git status --short
+fatal: not a git repository (or any of the parent directories): .git
+exit status: 128
+
+$ ls -la .git
+ls: .git: No such file or directory
+exit status: 1
+
+Policy artifacts present (verified by reading the files, not by git):
+
+  docs/governance/change-process.md
+  .github/PULL_REQUEST_TEMPLATE.md
+  .github/CODEOWNERS
+  .github/ISSUE_TEMPLATE/bug_report.md
+  .github/ISSUE_TEMPLATE/change_request.md
+  CHANGELOG.md
+
+Technical support for the immutable-history rule (real output):
+
+$ set -a; . ./.env; set +a; bash scripts/check-migrations.sh
+OK: 0001_core_schema
+OK: 0002_ledger_guards
+OK: 0003_identity
+OK: 0004_api_domain
+OK: 0005_transfer_engine
+OK: 0006_risk
+Checked 6 applied migration(s) against 6 migration file(s).
+PASS: applied migrations match their files.
+
+NOT RUN and deliberately not claimed:
+  git log / git show / git branch (no repository)
+  pull request creation or review approval (no remote)
+  GitHub branch protection status (no remote)
+
+If a remote is connected later, capture real `git log`, PR links and protection settings here.
+Do not backfill them from memory.

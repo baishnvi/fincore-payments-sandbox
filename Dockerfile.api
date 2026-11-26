@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+#
+# FinCore API image.
+#
+# Deliberate approach: there is no `build` script in services/api yet, and
+# @fincore/shared exports TypeScript source, so the runtime uses tsx rather
+# than pretending a compiled dist/server.js exists. CMD therefore runs
+# `node --import tsx src/server.ts` from /app/services/api. Once a real build
+# exists this Dockerfile can switch to `node dist/server.js`.
+#
+# build:  docker build -f Dockerfile.api -t fincore-api:local .
+# run:    docker run --env-file .env -p 4100:4100 fincore-api:local
+
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+COPY . .
+RUN pnpm config set fetch-retries 5 && \
+    pnpm config set fetch-timeout 300000 && \
+    pnpm config set network-concurrency 4
+RUN pnpm install --frozen-lockfile
+
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production \
+    PORT=4100
+WORKDIR /app
+RUN addgroup -S fincore && adduser -S -G fincore fincore
+COPY --from=deps --chown=fincore:fincore /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
+COPY --from=deps --chown=fincore:fincore /app/node_modules ./node_modules
+COPY --from=deps --chown=fincore:fincore /app/packages/shared ./packages/shared
+COPY --from=deps --chown=fincore:fincore /app/services/api ./services/api
+COPY --from=deps --chown=fincore:fincore /app/db ./db
+USER fincore
+EXPOSE 4100
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:4100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+WORKDIR /app/services/api
+CMD ["node", "--import", "tsx", "src/server.ts"]

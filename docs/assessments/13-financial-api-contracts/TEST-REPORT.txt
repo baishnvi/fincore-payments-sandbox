@@ -1,0 +1,44 @@
+Assessment 13 - API contract validation evidence
+================================================
+Real output from the final gate (2026-11-25). Typecheck is the contract check across all packages;
+the browser tests parse responses through the same typed client used by the screens.
+
+$ pnpm typecheck
+
+$ pnpm -r typecheck
+Scope: 4 of 5 workspace projects
+packages/shared typecheck$ tsc --noEmit
+services/worker typecheck$ tsc --noEmit
+packages/shared typecheck: Done
+services/worker typecheck: Done
+apps/web typecheck$ tsc --noEmit
+services/api typecheck$ tsc --noEmit
+apps/web typecheck: Done
+services/api typecheck: Done
+
+Browser-side contract tests (success envelope, error envelope, decimal-only parsing):
+
+apps/web test$ vitest run
+✓ lib/api-client.test.ts (3 tests)
+✓ lib/money-input.test.ts (7 tests)
+Test Files  6 passed (6)
+     Tests  22 passed (22)
+
+Server-side contract tests (status codes, stable error codes, `data` + `requestId` envelope,
+`{error: {code, message}}` on failure, decimal strings for money):
+
+services/api test$ vitest run
+✓ test/accounts.test.ts (7 tests)
+✓ test/transfers.test.ts (12 tests)
+✓ test/transactions.test.ts (7 tests)
+✓ test/disputes.test.ts (10 tests)
+Test Files  11 passed (11)
+     Tests  114 passed (114)
+
+Live response shapes observed after `make demo` with the local API running:
+
+  /health  -> {"status":"ok"}
+  /ready   -> {"status":"ready"}
+  /auth/login -> {"data":{"challengeId": "...", "devCode": "...", ...},"requestId":"..."}
+  /accounts -> {"data":[{"id":"...","balance":"5000.0000","currency":"INR", ...}],"requestId":"..."}
+  /risk/score?customerId=... -> {"data":{"customerId":"...","score":0,"band":"low",...},"requestId":"..."}

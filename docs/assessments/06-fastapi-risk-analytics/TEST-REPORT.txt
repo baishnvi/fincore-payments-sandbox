@@ -1,0 +1,31 @@
+Assessment 06 - FastAPI risk analytics validation evidence
+=========================================================
+Real output from the API/risk-only pytest subset.
+
+$ cd services/analytics && .venv/bin/python -m pytest -o addopts='' -q \
+    tests/test_app.py tests/test_calculations_api.py tests/test_risk_api.py
+
+........................................................................ [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/starlette/testclient.py:37
+  /Users/pankaj/baishnviProject/services/analytics/.venv/lib/python3.13/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 1 warning in 0.19s
+
+Live service check (no containers; uvicorn started locally):
+
+$ bash scripts/smoke.sh
+PASS: api /health (http://127.0.0.1:4000/health) -> {"status":"ok"}
+PASS: api /ready (http://127.0.0.1:4000/ready) -> {"status":"ready"}
+PASS: analytics /health (http://127.0.0.1:8000/health) -> {"status":"ok","service":"fincore-analytics"}
+PASS: all smoke checks succeeded.
+
+Live end-to-end risk decision through the Express proxy:
+
+  POST /risk/score -> score 0, band low
+  GET /risk/score?customerId=... -> the same persisted decision
+  SELECT count(*) FROM risk_assessments -> 1
+
+The scoring model is deterministic rules, not machine learning; this is stated in the README.

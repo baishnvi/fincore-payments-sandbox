@@ -1,0 +1,56 @@
+Assessment 09 - validation evidence
+====================================
+All lines below are copied from commands run locally on 2026-11-25. Nothing is invented.
+
+$ bash -n scripts/*.sh scripts/incident/*.sh
+PASS: bash -n on all scripts
+
+$ docker compose config --quiet
+PASS: docker compose -f docker-compose.yml config --quiet
+
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+PASS: docker compose prod overlay config --quiet
+
+Docker daemon check (real output):
+
+$ docker info --format '{{.ServerVersion}}'
+failed to connect to the docker API at unix:///Users/pankaj/.docker/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /Users/pankaj/.docker/run/docker.sock: connect: no such file or directory
+
+Worker build (real output from the final validation pass):
+
+$ pnpm --filter @fincore/worker build
+$ ls services/worker/dist/index.js
+services/worker/dist/index.js
+
+Python workflow YAML was also parsed locally:
+
+$ python3 -c 'import glob,yaml; files=sorted(glob.glob(".github/workflows/*.yml")); [yaml.safe_load(open(f)) for f in files]; print("PASS: parsed workflow YAML:", ", ".join(files))'
+PASS: parsed workflow YAML: .github/workflows/ci.yml, .github/workflows/release.yml, .github/workflows/security.yml
+
+A passing smoke run against locally started processes (API via tsx, analytics via uvicorn;
+no containers were involved):
+
+$ bash scripts/smoke.sh
+PASS: api /health (http://127.0.0.1:4000/health) -> {"status":"ok"}
+PASS: api /ready (http://127.0.0.1:4000/ready) -> {"status":"ready"}
+PASS: analytics /health (http://127.0.0.1:8000/health) -> {"status":"ok","service":"fincore-analytics"}
+PASS: all smoke checks succeeded.
+
+A live API journey on the same processes (seeded synthetic data):
+
+  POST /auth/login -> challenge with simulated MFA code
+  POST /auth/mfa/verify -> access token
+  GET /accounts -> 1 wallet, balance 5000.0000 INR
+  POST /risk/score -> score 0, band low, persisted in risk_assessments
+  GET /risk/score?customerId=... -> the same persisted score
+
+NOT RUN (reason: Docker daemon not running - no image build or container start is claimed):
+  docker build -f Dockerfile.api -t fincore-api:local .
+  docker build -f Dockerfile.analytics -t fincore-analytics:local .
+  docker build -f Dockerfile.web -t fincore-web:local .
+  docker build -f Dockerfile.worker -t fincore-worker:local .
+  docker compose up -d --build
+  bash scripts/smoke.sh with a compose stack running
+
+When Docker Desktop is available, capture the four build outputs, `docker compose ps` and a
+passing smoke run here. Do not replace this section with assumed output.

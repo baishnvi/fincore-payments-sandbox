@@ -1,0 +1,15 @@
+$ pnpm --filter @fincore/web test
+
+ RUN  v3.2.7 /Users/pankaj/baishnviProject/apps/web
+
+ ✓ lib/money-input.test.ts (7 tests) 4ms
+ ✓ lib/api-client.test.ts (3 tests) 11ms
+ ✓ components/AccountList.test.tsx (2 tests) 41ms
+ ✓ components/ErrorSummary.test.tsx (2 tests) 74ms
+ ✓ components/MoneyInput.test.tsx (5 tests) 71ms
+ ✓ components/TransferForm.test.tsx (3 tests) 212ms
+
+ Test Files  6 passed (6)
+      Tests  22 passed (22)
+   Start at  21:55:38
+   Duration  1.50s (transform 232ms, setup 1.49s, collect 464ms, tests 413ms, environment 3.52s, prepare 592ms)

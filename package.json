@@ -1,0 +1,41 @@
+{
+  "name": "fincore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FinCore - simulated digital wallet, double-entry ledger and payment platform",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/dev.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:all": "node scripts/dev.mjs",
+    "test": "pnpm -r test",
+    "test:python": "python scripts/run-python.py -m pytest",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "pnpm --filter @fincore/api db:migrate",
+    "db:seed": "pnpm --filter @fincore/api db:seed",
+    "db:reset": "pnpm --filter @fincore/api db:reset",
+    "db:demo": "pnpm db:reset && pnpm db:seed",
+    "db:up": "docker compose up -d postgres redis",
+    "db:down": "docker compose down",
+    "dev:api": "pnpm --filter @fincore/api exec tsx src/server.ts",
+    "dev:web": "pnpm --filter @fincore/web dev",
+    "dev:analytics": "python scripts/run-python.py -m uvicorn fincore_analytics.app:app --host 127.0.0.1 --port 8100",
+    "dev:worker": "pnpm --filter @fincore/worker build && pnpm --filter @fincore/worker start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.15.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^3.0.5"
+  }
+}

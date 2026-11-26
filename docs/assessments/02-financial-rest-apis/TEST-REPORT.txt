@@ -1,0 +1,38 @@
+Assessment 02 - REST API validation evidence
+===========================================
+Real output from `pnpm --filter @fincore/api test` against PostgreSQL `fincore_test`.
+The schema is rebuilt from db/migrations/0001-0006 by the global setup; every test truncates
+shared tables before it runs.
+
+$ pnpm --filter @fincore/api test
+
+ RUN  v3.2.7 /Users/pankaj/baishnviProject/services/api
+
+ ✓ src/modules/identity/identity.test.ts (22 tests)
+ ✓ test/transfers.test.ts (12 tests)
+ ✓ test/integrations.test.ts (11 tests)
+ ✓ test/disputes.test.ts (10 tests)
+ ✓ test/transactions.test.ts (7 tests)
+ ✓ test/accounts.test.ts (7 tests)
+ ✓ test/beneficiaries.test.ts (7 tests)
+ ✓ test/users.test.ts (5 tests)
+ ✓ src/modules/ledger/ledger.schema.test.ts (22 tests)
+ ✓ test/risk.test.ts (5 tests)
+ ✓ src/modules/identity/password.test.ts (6 tests)
+
+ Test Files  11 passed (11)
+      Tests  114 passed (114)
+
+Endpoints covered include: /auth/*, /accounts, /beneficiaries, /transfers, /transactions,
+/disputes, /integrations/*, /risk/score and /users. Both the plain and /v1 paths are mounted.
+Validation, RBAC, customer isolation, step-up, idempotency and error envelopes are asserted.
+
+A live smoke journey on locally started processes after `make demo`:
+
+  POST /auth/login -> simulated MFA challenge and code
+  POST /auth/mfa/verify -> access token
+  GET /accounts -> one wallet, 5000.0000 INR
+  GET /risk/score?customerId=... -> persisted score after POST /risk/score
+
+The full combined gate (`make check`) is captured in
+`docs/assessments/12-ledger-and-payment-testing/TEST-REPORT.txt`.

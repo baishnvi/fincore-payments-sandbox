@@ -1,0 +1,93 @@
+Assessment 14 - validation evidence
+====================================
+Commands run locally on 2026-11-25. Real output except where explicitly marked NOT RUN.
+
+$ bash -n scripts/*.sh scripts/incident/*.sh
+PASS: bash -n on all scripts
+
+$ docker compose config --quiet
+PASS: docker compose -f docker-compose.yml config --quiet
+
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+PASS: docker compose prod overlay config --quiet
+
+Real backup into a temporary directory OUTSIDE the repository:
+
+$ outdir=/private/var/folders/jt/f11t48_j5w107w7rt7ldh1b40000gn/T/fincore-backup-check; \
+  set -a; . ./.env; set +a; bash scripts/backup.sh "$outdir"
+Creating backup (destination: /private/var/folders/jt/f11t48_j5w107w7rt7ldh1b40000gn/T/fincore-backup-check/fincore-20261125T155827Z-66728.dump) ...
+PASS: backup created and verified.
+Restore with: RESTORE_TARGET_URL=<target> bash scripts/restore.sh /private/var/folders/jt/f11t48_j5w107w7rt7ldh1b40000gn/T/fincore-backup-check/fincore-20261125T155827Z-66728.dump --confirm=RESTORE
+exit status: 0
+
+$ ls -l "$outdir"
+total 104
+-rw-r--r--@ 1 pankaj  staff   52733 Nov 25 21:28 fincore-20261125T155827Z-66728.dump
+
+Restore confirmation gate (real output; no data was restored):
+
+$ set -a; . ./.env; set +a; dump=.../fincore-20261125T155827Z-66728.dump; \
+  RESTORE_TARGET_URL="$DATABASE_URL" bash scripts/restore.sh "$dump"
+FAIL: add --confirm=RESTORE to acknowledge that existing data will be replaced.
+exit status: 2
+
+A real restore drill into a freshly created scratch database (then dropped):
+
+$ createdb fincore_restore_check
+$ RESTORE_TARGET_URL=postgres://pankaj@127.0.0.1:5432/fincore_restore_check \
+    bash scripts/restore.sh "$dump" --confirm=RESTORE
+Restoring .../fincore-20261125T155827Z-66728.dump (target host/database withheld) ...
+PASS: restore completed. Verifying migration checksums ...
+OK: 0001_core_schema
+OK: 0002_ledger_guards
+OK: 0003_identity
+INFO: 0004_api_domain is on disk but not applied (pending migration)
+INFO: 0005_transfer_engine is on disk but not applied (pending migration)
+INFO: 0006_risk is on disk but not applied (pending migration)
+Checked 3 applied migration(s) against 6 migration file(s).
+PASS: applied migrations match their files.
+
+Note: that dump was taken before 0004-0006 were added, so its restored schema legitimately shows
+them as pending; no applied file was missing or altered. The current dev database after `make demo`
+shows all six applied with matching checksums, as verified below and in Assessment 03.
+
+$ psql postgres://pankaj@127.0.0.1:5432/fincore_restore_check -X -At -c 'select count(*) from ledger_invariant_violations'
+0
+$ psql postgres://pankaj@127.0.0.1:5432/fincore_restore_check -X -At -c 'select count(*) from customers'
+2
+$ dropdb fincore_restore_check
+
+Non-empty target refusal (same dump, real dev database as target; nothing restored):
+
+$ RESTORE_TARGET_URL="$DATABASE_URL" bash scripts/restore.sh "$dump" --confirm=RESTORE
+FAIL: target public schema is not empty (29 relations).
+Restore into a freshly created database. Do not mix old and new objects.
+exit status: 2
+
+Migration checksum verification on the current dev database after `make demo`:
+
+$ set -a; . ./.env; set +a; bash scripts/check-migrations.sh
+OK: 0001_core_schema
+OK: 0002_ledger_guards
+OK: 0003_identity
+OK: 0004_api_domain
+OK: 0005_transfer_engine
+OK: 0006_risk
+Checked 6 applied migration(s) against 6 migration file(s).
+PASS: applied migrations match their files.
+
+Smoke check against locally started API and analytics processes (no containers):
+
+$ bash scripts/smoke.sh
+PASS: api /health (http://127.0.0.1:4000/health) -> {"status":"ok"}
+PASS: api /ready (http://127.0.0.1:4000/ready) -> {"status":"ready"}
+PASS: analytics /health (http://127.0.0.1:8000/health) -> {"status":"ok","service":"fincore-analytics"}
+PASS: all smoke checks succeeded.
+
+NOT RUN (reason: Docker daemon not running / no cloud account, no real secrets):
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+  TLS proxy deployment and certificate issuance
+  cloud snapshot / WAL archiving / PITR
+
+When Docker or a cloud account is available, capture the compose deploy and TLS outputs here.
+Do not replace this section with assumed output.

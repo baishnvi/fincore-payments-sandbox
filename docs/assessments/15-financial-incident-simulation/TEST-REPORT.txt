@@ -1,0 +1,82 @@
+Assessment 15 - validation evidence
+====================================
+Commands run locally on 2026-11-25 with .env sourced for DATABASE_URL. No writes were performed.
+
+$ bash -n scripts/*.sh scripts/incident/*.sh
+PASS: bash -n on all scripts
+
+$ set -a; . ./.env; set +a; bash scripts/incident/replay-refresh.sh
+SCENARIO · refresh-token replay
+  1. Login issues refresh token R1 (session family F).
+  2. /auth/refresh consumes R1, marks it used and issues R2 in the same family.
+  3. Attacker replays R1. The row lock in refreshTokens() sees used_at IS NOT NULL.
+  4. Service writes audit action 'auth.refresh.reuse_detected' and revokes family F.
+  5. Both R1 and R2 now fail; the user must log in again.
+EXPECTED SIGNAL: a spike in auth.refresh.reuse_detected audit rows.
+EXPECTED RESPONSE: revoke the family, keep the audit row, notify the user; never delete evidence.
+
+Read-only audit count from the last hour:
+0
+
+SIMULATION COMPLETE: no token was issued, no session was revoked, no row was written.
+
+$ set -a; . ./.env; set +a; bash scripts/incident/lockout.sh 3
+SCENARIO · credential-stuffing / lockout
+  - An attacker sends many wrong passwords for one user.
+  - Every failure writes audit action 'auth.login.failed' (with no password in it).
+  - Defensive response: rate-limit by IP and account, require MFA step-up,
+    revoke active sessions only if a compromise is confirmed.
+  - Do NOT lock a legitimate customer out forever: use a short exponential delay.
+
+Dry-run attempts (nothing is sent):
+  attempt 1: POST /auth/login {email: user@example.invalid, password: <wrong>}
+  attempt 2: POST /auth/login {email: user@example.invalid, password: <wrong>}
+  attempt 3: POST /auth/login {email: user@example.invalid, password: <wrong>}
+
+Read-only failed-login count from the last hour:
+0
+
+SIMULATION COMPLETE: no login was attempted and no account was changed.
+
+$ set -a; . ./.env; set +a; bash scripts/incident/provider-mismatch.sh
+SCENARIO · provider / ledger mismatch
+  - The provider reports a settlement of P; the ledger records L.
+  - Compare exact NUMERIC values, never floats. A difference is a reconciliation
+    exception, not a reason to edit a ledger entry.
+  - Response: quarantine the settlement, open an exception, request the provider
+    statement, and resolve with a reversing/compensating posting if confirmed.
+
+Ledger amount:   1000.0000
+Provider amount: 999.5000
+RESULT: MISMATCH. Difference (ledger - provider):
+  0.5000
+
+Read-only pending settlement count:
+0
+
+SIMULATION COMPLETE: no settlement was changed and no provider was contacted.
+
+$ set -a; . ./.env; set +a; bash scripts/incident/double-post.sh SIM-DOUBLE-POST-0001
+SCENARIO · duplicate transfer submission
+  - Client sends POST /transactions/transfer with Idempotency-Key: K.
+  - Load balancer retries the same request after a timeout.
+  - idempotency_keys (0005_transfer_engine.sql) has a unique key: the second
+    request returns the first result instead of posting a second transfer.
+  - Response if a duplicate is found: report the existing transaction, keep the
+    audit trail, and explain to the client that the first call succeeded.
+
+Synthetic request 1: Idempotency-Key: SIM-DOUBLE-POST-0001  -> creates transaction T
+Synthetic request 2: Idempotency-Key: SIM-DOUBLE-POST-0001  -> returns transaction T (no new posting)
+
+Illustrative read-only lookup (not executed unless DATABASE_URL is set):
+  SELECT scope, status, response FROM idempotency_keys WHERE key = 'SIM-DOUBLE-POST-0001' LIMIT 5;
+
+Read-only lookup result (after `make demo` applied migration 0005):
+(empty - the synthetic key was never used, which is the expected result)
+
+SIMULATION COMPLETE: no transfer was posted and no row was written.
+
+NOT RUN and deliberately not claimed:
+  real alerting / paging / provider webhook / live session revocation
+  production telemetry queries (no production system exists)
+  a real incident (none occurred)

@@ -1,0 +1,55 @@
+Assessment 11 - validation evidence
+====================================
+Commands run locally on 2026-11-25. Output is copied, not fabricated.
+
+$ python3 -c 'import glob,yaml; files=sorted(glob.glob(".github/workflows/*.yml")); [yaml.safe_load(open(f)) for f in files]; print("PASS: parsed workflow YAML:", ", ".join(files))'
+PASS: parsed workflow YAML: .github/workflows/ci.yml, .github/workflows/release.yml, .github/workflows/security.yml
+
+$ bash -n scripts/*.sh scripts/incident/*.sh
+PASS: bash -n on all scripts
+
+$ docker compose config --quiet
+PASS: docker compose -f docker-compose.yml config --quiet
+
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+PASS: docker compose prod overlay config --quiet
+
+Happy-path migration checksum verification (real output):
+
+$ set -a; . ./.env; set +a; bash scripts/check-migrations.sh
+OK: 0001_core_schema
+OK: 0002_ledger_guards
+OK: 0003_identity
+OK: 0004_api_domain
+OK: 0005_transfer_engine
+OK: 0006_risk
+Checked 6 applied migration(s) against 6 migration file(s).
+PASS: applied migrations match their files.
+
+Tamper detection using a TEMPORARY COPY of db/migrations (repository files untouched):
+
+$ tmp=$(mktemp -d); cp db/migrations/*.sql "$tmp/"; printf '\n-- simulated edit\n' >> "$tmp/0001_core_schema.sql"; \
+  set -a; . ./.env; set +a; MIGRATIONS_DIR="$tmp" bash scripts/check-migrations.sh; status=$?; rm -rf "$tmp"; echo "exit status: $status"
+FAIL: migration 0001_core_schema was modified after being applied
+  stored:  55a5164a8d0bbb28f6a880a560a68c99324d4046ee8f512a5334a95f7fb03ef3
+  on disk: 04bf0a67140db763bf8191c310f332b969810e07c8560575e7fd88e4fc82fc4f
+OK: 0002_ledger_guards
+OK: 0003_identity
+OK: 0004_api_domain
+OK: 0005_transfer_engine
+OK: 0006_risk
+Checked 6 applied migration(s) against 6 migration file(s).
+FAIL: 1 checksum problem(s). Add a new migration; never edit applied history.
+exit status: 1
+
+Local equivalents of the CI gates (all passed; see the relevant TEST-REPORT.txt files):
+  pnpm install --frozen-lockfile
+  pnpm lint && pnpm typecheck
+  pnpm test
+  services/analytics/.venv/bin/python -m pytest
+
+CI-only commands, NOT RUN locally (no GitHub remote):
+  pnpm audit --audit-level=high
+  pip-audit (workflow has a documented best-effort guard)
+  gitleaks/gitleaks-action@v2
+  docker/build-push-action@v6 on a v* tag

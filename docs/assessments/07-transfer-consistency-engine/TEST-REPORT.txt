@@ -1,0 +1,30 @@
+Assessment 07 - transfer engine validation evidence
+===================================================
+Real output from the final `make check` and worker suite (2026-11-25).
+
+Transfer API tests against PostgreSQL `fincore_test` (real transactions, row locks and triggers):
+
+services/api test$ vitest run
+✓ test/transfers.test.ts (12 tests)
+  ✓ transfers · rejected requests > does not let a customer debit another customer’s wallet  355ms
+
+These tests assert exact two-line postings, available-balance checks, insufficient-funds rejection
+with no rows posted, optimistic version increments, idempotent replay with the same transaction id,
+a 409 for a reused key with a different body, cross-customer denial and the outbox row written in
+the same transaction as the posting.
+
+Transactional outbox worker tests against an isolated `worker_test` schema rebuilt from the same
+migrations:
+
+$ pnpm --filter @fincore/worker test
+
+ RUN  v3.2.7 /Users/pankaj/baishnviProject/services/worker
+
+ ✓ test/worker.test.ts (6 tests) 300ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+
+The worker tests cover event-to-notification fan-out, no-recipient events, batch limits,
+delivery success, retry limits and one complete `runOnce` cycle. `make worker-run` compiles the
+entrypoint and runs one cycle; the compiled file is `services/worker/dist/index.js`.

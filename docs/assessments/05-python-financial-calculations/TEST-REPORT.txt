@@ -1,0 +1,20 @@
+Assessment 05 - Python calculation validation evidence
+======================================================
+Real output from the calculation-only pytest subset (FastAPI tests are in Assessment 06).
+
+$ cd services/analytics && .venv/bin/python -m pytest -o addopts='' -q \
+    tests/test_allocation.py tests/test_amortization.py tests/test_conversion.py \
+    tests/test_fees.py tests/test_interest.py tests/test_money.py tests/test_reconciliation.py
+
+........................................................................ [ 88%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/starlette/testclient.py:37
+  /Users/pankaj/baishnviProject/services/analytics/.venv/lib/python3.13/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+81 passed, 1 warning in 0.07s
+
+The warning comes from Starlette's test client, not from calculation code. In the combined gate
+all 121 Python tests pass in 0.25s (see Assessment 12's TEST-REPORT.txt).
