@@ -16,6 +16,7 @@ env:
   JWT_SECRET: ci_only_jwt_secret_0123456789abcdef0123456789
   MFA_SECRET: ci_only_mfa_secret_fedcba9876543210fedcba9876543210
   PROVIDER_WEBHOOK_SECRET: ci_only_webhook_secret_0123456789abcdef
+  POSTGRES_PASSWORD: ci_placeholder
   LOG_LEVEL: warn
 
 jobs:
@@ -78,6 +79,9 @@ jobs:
 
       - name: Build checks
         run: |
+          # Compose validates env_file references; CI uses workflow env instead
+          # of a committed .env, so provide a harmless template for the check.
+          cp .env.example .env
           pnpm -r --if-present build
           python3 -m compileall -q services/analytics/src
           bash -n scripts/*.sh
