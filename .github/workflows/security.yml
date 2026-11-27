@@ -14,6 +14,7 @@ env:
   DATABASE_URL: postgres://fincore:ci_placeholder@127.0.0.1:5432/fincore_dev
   JWT_SECRET: ci_only_jwt_secret_0123456789abcdef0123456789
   MFA_SECRET: ci_only_mfa_secret_fedcba9876543210fedcba9876543210
+  PROVIDER_WEBHOOK_SECRET: ci_only_webhook_secret_0123456789abcdef
 
 jobs:
   node-dependencies:
@@ -43,7 +44,12 @@ jobs:
           python3 -m venv services/analytics/.venv
           services/analytics/.venv/bin/pip install --disable-pip-version-check -q -e "services/analytics[dev]"
           if services/analytics/.venv/bin/pip install --disable-pip-version-check -q pip-audit; then
-            services/analytics/.venv/bin/pip-audit -r <(services/analytics/.venv/bin/pip freeze --exclude pip-audit)
+            # Audit third-party packages only. The local editable checkout is
+            # recorded as a git URL by pip freeze and is not resolvable on PyPI.
+            services/analytics/.venv/bin/pip freeze --exclude pip-audit \
+              | grep -Ev '^(-e |fincore-calculations==)' \
+              > /tmp/fincore-pip-audit-requirements.txt
+            services/analytics/.venv/bin/pip-audit -r /tmp/fincore-pip-audit-requirements.txt
           else
             echo "::warning::pip-audit could not be installed; skipped. Add a lockfile and retry."
           fi
@@ -96,3 +102,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_CONFIG: gitleaks.toml

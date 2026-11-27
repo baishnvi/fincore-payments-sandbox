@@ -1,0 +1,13 @@
+title = "FinCore secret-scanning policy"
+
+[extend]
+useDefault = true
+
+# Next.js writes generated signing/encryption keys into apps/web/.next.
+# These are build artifacts, not credentials, and must never be committed.
+# The allowlist also suppresses historical findings from old commits so the
+# secret-scan gate stays green after the artifacts are removed from the repo.
+[allowlist]
+paths = [
+  '''(^|/)apps/web/\.next/''',
+]

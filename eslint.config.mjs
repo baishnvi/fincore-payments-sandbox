@@ -13,6 +13,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/coverage/**',
       '**/.next/**',
+      '**/.venv/**',
       'apps/web/next-env.d.ts',
       'eslint.config.mjs',
       // Plain Node launchers: checked with `node --check`, not TypeScript-aware lint.

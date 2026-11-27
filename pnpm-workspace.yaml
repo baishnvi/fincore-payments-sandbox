@@ -3,6 +3,11 @@ packages:
   - 'services/*'
   - 'apps/*'
 
+# Security overrides: patched transitive versions without changing app APIs.
+overrides:
+  postcss: ^8.5.33
+  tinypool: ^2.2.0
+
 # Dependency install scripts are blocked by default. esbuild ships a platform
 # binary and is the only package allowed to run one.
 allowBuilds:
